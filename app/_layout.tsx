@@ -2,16 +2,20 @@ import React from 'react';
 import { Stack } from 'expo-router';
 import { ActivityIndicator, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
+import { AuthProvider } from '../src/auth/AuthContext';
 import { ThemeProvider } from '../src/context/ThemeContext';
 import { TasksProvider } from '../src/context/TasksContext';
+import { useAuth } from '../src/hooks/useAuth';
 import { useTheme } from '../src/hooks/useTheme';
 import { useTasks } from '../src/hooks/useTasks';
 
 function RootNavigator() {
     const { colors, isReady: themeReady } = useTheme();
     const { isReady: tasksReady } = useTasks();
+    const { isLoading, isAuthenticated } = useAuth();
 
-    if (!themeReady || !tasksReady) {
+    // Пока восстанавливается сессия, группу маршрутов не выбираем.
+    if (!themeReady || !tasksReady || isLoading) {
         return (
             <View
                 style={{
@@ -29,16 +33,17 @@ function RootNavigator() {
     return (
         <Stack
             screenOptions={{
-                headerStyle: { backgroundColor: colors.card },
-                headerTintColor: colors.text,
+                headerShown: false,
                 contentStyle: { backgroundColor: colors.background },
             }}
         >
-            <Stack.Screen name="index" options={{ title: 'Campus Planner' }} />
-            <Stack.Screen name="task/new" options={{ title: 'Новая задача' }} />
-            <Stack.Screen name="task/[id]" options={{ title: 'Детали задачи' }} />
-            <Stack.Screen name="task/edit/[id]" options={{ title: 'Редактирование' }} />
-            <Stack.Screen name="settings" options={{ title: 'Настройки' }} />
+            <Stack.Protected guard={!isAuthenticated} redirectTo="/">
+                <Stack.Screen name="(auth)" />
+            </Stack.Protected>
+
+            <Stack.Protected guard={isAuthenticated} redirectTo="/login">
+                <Stack.Screen name="(app)" />
+            </Stack.Protected>
         </Stack>
     );
 }
@@ -47,9 +52,11 @@ export default function RootLayout() {
     return (
         <GestureHandlerRootView style={{ flex: 1 }}>
             <ThemeProvider>
-                <TasksProvider>
-                    <RootNavigator />
-                </TasksProvider>
+                <AuthProvider>
+                    <TasksProvider>
+                        <RootNavigator />
+                    </TasksProvider>
+                </AuthProvider>
             </ThemeProvider>
         </GestureHandlerRootView>
     );

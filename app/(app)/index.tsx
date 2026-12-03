@@ -2,28 +2,28 @@ import React, { useMemo, useState } from 'react';
 import { Alert, ListRenderItemInfo, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import Animated, { LinearTransition } from 'react-native-reanimated';
 import { router } from 'expo-router';
-import TaskCard from '../src/components/task/TaskCard';
-import TaskProgress from '../src/components/task/TaskProgress';
-import TaskStats from '../src/components/task/TaskStats';
-import AppButton from '../src/components/ui/AppButton';
-import AppInput from '../src/components/ui/AppInput';
-import EmptyState from '../src/components/ui/EmptyState';
-import Screen from '../src/components/ui/Screen';
-import SegmentedControl from '../src/components/ui/SegmentedControl';
-import UndoSnackbar from '../src/components/ui/UndoSnackbar';
-import { useNewTaskId } from '../src/hooks/useNewTaskId';
-import { useUndoRemove } from '../src/hooks/useUndoRemove';
-import { useTasks } from '../src/hooks/useTasks';
-import { useTheme } from '../src/hooks/useTheme';
-import { spacing } from '../src/theme/spacing';
-import { Task, TaskFilter, TaskSort } from '../src/types/task';
+import TaskCard from '../../src/components/task/TaskCard';
+import TaskProgress from '../../src/components/task/TaskProgress';
+import TaskStats from '../../src/components/task/TaskStats';
+import AppButton from '../../src/components/ui/AppButton';
+import AppInput from '../../src/components/ui/AppInput';
+import EmptyState from '../../src/components/ui/EmptyState';
+import Screen from '../../src/components/ui/Screen';
+import SegmentedControl from '../../src/components/ui/SegmentedControl';
+import UndoSnackbar from '../../src/components/ui/UndoSnackbar';
+import { useNewTaskId } from '../../src/hooks/useNewTaskId';
+import { useUndoRemove } from '../../src/hooks/useUndoRemove';
+import { useTasks } from '../../src/hooks/useTasks';
+import { useTheme } from '../../src/hooks/useTheme';
+import { spacing } from '../../src/theme/spacing';
+import { Task, TaskFilter, TaskSort } from '../../src/types/task';
 import {
     FILTER_OPTIONS,
     filterByStatus,
     filterTasks,
     SORT_OPTIONS,
     sortByPriority,
-} from '../src/utils/task';
+} from '../../src/utils/task';
 
 export default function HomeScreen() {
     const { tasks, toggleTaskStatus } = useTasks();

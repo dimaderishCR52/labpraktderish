@@ -1,8 +1,8 @@
 import React from 'react';
 import { router } from 'expo-router';
-import TaskForm from '../../src/components/task/TaskForm';
-import { useTasks } from '../../src/hooks/useTasks';
-import { CreateTaskInput } from '../../src/types/task';
+import TaskForm from '../../../src/components/task/TaskForm';
+import { useTasks } from '../../../src/hooks/useTasks';
+import { CreateTaskInput } from '../../../src/types/task';
 
 export default function NewTaskScreen() {
     const { createTask } = useTasks();

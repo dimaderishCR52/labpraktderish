@@ -1,9 +1,11 @@
 import React from 'react';
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
-import Screen from '../src/components/ui/Screen';
-import { useTheme } from '../src/hooks/useTheme';
-import { radius, spacing } from '../src/theme/spacing';
-import { ThemeName } from '../src/theme/colors';
+import AppButton from '../../src/components/ui/AppButton';
+import Screen from '../../src/components/ui/Screen';
+import { useAuth } from '../../src/hooks/useAuth';
+import { useTheme } from '../../src/hooks/useTheme';
+import { radius, spacing } from '../../src/theme/spacing';
+import { ThemeName } from '../../src/theme/colors';
 
 const THEME_OPTIONS: { value: ThemeName; title: string; description: string }[] = [
     { value: 'light', title: '☀ Светлая тема', description: 'Светлый фон и тёмный текст' },
@@ -12,6 +14,8 @@ const THEME_OPTIONS: { value: ThemeName; title: string; description: string }[] 
 
 export default function SettingsScreen() {
     const { theme, colors, setTheme } = useTheme();
+    const { user, signOut } = useAuth();
+    const displayName = user?.name ?? user?.login ?? user?.email ?? 'Пользователь';
 
     return (
         <Screen scroll>
@@ -39,6 +43,14 @@ export default function SettingsScreen() {
             <Text style={{ color: colors.textSecondary, marginTop: 14 }}>
                 Текущая тема: {theme === 'dark' ? 'тёмная' : 'светлая'}
             </Text>
+
+            <View style={[styles.card, styles.accountCard, { backgroundColor: colors.card }]}>
+                <Text style={[styles.optionTitle, { color: colors.text }]}>Аккаунт</Text>
+                <Text style={{ color: colors.textSecondary, marginBottom: spacing.md }}>
+                    Вы вошли как {displayName}
+                </Text>
+                <AppButton title="Выйти" variant="secondary" onPress={signOut} />
+            </View>
         </Screen>
     );
 }
@@ -47,6 +59,7 @@ const styles = StyleSheet.create({
     title: { fontSize: 24, fontWeight: '800' },
     subtitle: { fontSize: 14, lineHeight: 20, marginTop: spacing.sm, marginBottom: 18 },
     card: { borderRadius: radius.lg, padding: 10 },
+    accountCard: { marginTop: spacing.lg, padding: spacing.md },
     option: {
         padding: 15,
         borderRadius: 10,

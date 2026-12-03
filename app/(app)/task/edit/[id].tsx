@@ -1,11 +1,11 @@
 import React from 'react';
 import { router } from 'expo-router';
-import TaskForm from '../../../src/components/task/TaskForm';
-import EmptyState from '../../../src/components/ui/EmptyState';
-import Screen from '../../../src/components/ui/Screen';
-import { useTaskIdParam } from '../../../src/hooks/useTaskIdParam';
-import { useTasks } from '../../../src/hooks/useTasks';
-import { CreateTaskInput } from '../../../src/types/task';
+import TaskForm from '../../../../src/components/task/TaskForm';
+import EmptyState from '../../../../src/components/ui/EmptyState';
+import Screen from '../../../../src/components/ui/Screen';
+import { useTaskIdParam } from '../../../../src/hooks/useTaskIdParam';
+import { useTasks } from '../../../../src/hooks/useTasks';
+import { CreateTaskInput } from '../../../../src/types/task';
 
 export default function EditTaskScreen() {
     const id = useTaskIdParam();

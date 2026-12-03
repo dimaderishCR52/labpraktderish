@@ -1,19 +1,19 @@
 import React from 'react';
 import { Alert, StyleSheet, Text, View } from 'react-native';
 import { router } from 'expo-router';
-import AppButton from '../../src/components/ui/AppButton';
-import EmptyState from '../../src/components/ui/EmptyState';
-import Screen from '../../src/components/ui/Screen';
-import { useTaskIdParam } from '../../src/hooks/useTaskIdParam';
-import { useTasks } from '../../src/hooks/useTasks';
-import { useTheme } from '../../src/hooks/useTheme';
-import { radius, spacing } from '../../src/theme/spacing';
+import AppButton from '../../../src/components/ui/AppButton';
+import EmptyState from '../../../src/components/ui/EmptyState';
+import Screen from '../../../src/components/ui/Screen';
+import { useTaskIdParam } from '../../../src/hooks/useTaskIdParam';
+import { useTasks } from '../../../src/hooks/useTasks';
+import { useTheme } from '../../../src/hooks/useTheme';
+import { radius, spacing } from '../../../src/theme/spacing';
 import {
     formatDateForDisplay,
     isOverdue,
     PRIORITY_LABELS,
     STATUS_LABELS,
-} from '../../src/utils/task';
+} from '../../../src/utils/task';
 
 function Info({ label, value, danger = false }: { label: string; value: string; danger?: boolean }) {
     const { colors } = useTheme();
