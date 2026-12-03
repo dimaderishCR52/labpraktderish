@@ -28,7 +28,6 @@ export default function Collapsible({ expanded, children }: CollapsibleProps) {
         <Animated.View
             style={[styles.clip, { pointerEvents: expanded ? 'auto' : 'none' }, animatedStyle]}
         >
-            {/* Внутренний блок лежит абсолютно, чтобы его высоту можно было измерить в любом состоянии. */}
             <View
                 style={styles.inner}
                 onLayout={(event) => {

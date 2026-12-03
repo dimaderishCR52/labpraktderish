@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { GestureDetector } from 'react-native-gesture-handler';
 import Animated, {
     Extrapolation,
     FadeInDown,
@@ -12,6 +13,7 @@ import Animated, {
     withTiming,
 } from 'react-native-reanimated';
 import { Task } from '../../types/task';
+import { useSwipeActions } from '../../hooks/useSwipeActions';
 import { useTheme } from '../../hooks/useTheme';
 import { radius, spacing } from '../../theme/spacing';
 import {
@@ -24,6 +26,7 @@ import AnimatedChevron from '../ui/AnimatedChevron';
 import AppButton from '../ui/AppButton';
 import Collapsible from '../ui/Collapsible';
 import StatusToggle from './StatusToggle';
+import SwipeActions from './SwipeActions';
 
 interface TaskCardProps {
     task: Task;
@@ -64,6 +67,12 @@ export default function TaskCard({
     const completion = useSharedValue(completed ? 1 : 0);
     const highlight = useSharedValue(0);
 
+    // Свайп: вправо меняет статус, влево запрашивает удаление.
+    const { gesture, translateX } = useSwipeActions({
+        onComplete: onToggle,
+        onRemoveRequest: onRemove,
+    });
+
     useEffect(() => {
         completion.value = withTiming(completed ? 1 : 0, { duration: 300 });
     }, [completed, completion]);
@@ -88,87 +97,109 @@ export default function TaskCard({
         };
     });
 
+    const swipeStyle = useAnimatedStyle(() => ({
+        transform: [{ translateX: translateX.value }],
+    }));
+
     return (
         <Animated.View
             entering={FadeInDown.duration(350)}
             exiting={FadeOutLeft.duration(250)}
             style={styles.wrapper}
         >
-            <Animated.View style={[styles.card, cardStyle]}>
-                <View style={styles.header}>
-                    <StatusToggle completed={completed} onPress={onToggle} />
-                    <TouchableOpacity style={styles.titleBlock} onPress={onOpen} activeOpacity={0.7}>
-                        <Text
-                            style={[
-                                styles.title,
-                                {
-                                    color: colors.text,
-                                    textDecorationLine: completed ? 'line-through' : 'none',
-                                },
-                            ]}
-                        >
-                            {task.title}
-                        </Text>
-                        <Text style={[styles.meta, { color: overdue ? colors.danger : colors.textSecondary }]}>
-                            Приоритет: {PRIORITY_LABELS[task.priority]}
-                            {overdue ? ' · просрочено' : ''}
-                        </Text>
-                    </TouchableOpacity>
-                </View>
+            <SwipeActions translateX={translateX} completed={completed} />
 
-                <TouchableOpacity
-                    style={styles.moreButton}
-                    onPress={() => setExpanded((value) => !value)}
-                    activeOpacity={0.7}
+            <GestureDetector gesture={gesture}>
+                <Animated.View
+                    style={[styles.swipeLayer, { backgroundColor: colors.background }, swipeStyle]}
                 >
-                    <Text style={{ color: colors.accent, fontWeight: '600' }}>
-                        {expanded ? 'Скрыть' : 'Подробнее'}
-                    </Text>
-                    <AnimatedChevron expanded={expanded} />
-                </TouchableOpacity>
-
-                <Collapsible expanded={expanded}>
-                    <View style={styles.details}>
-                        <DetailRow label="Предмет" value={task.subject} />
-                        <DetailRow
-                            label="Срок"
-                            value={task.dueDate ? formatDateForDisplay(task.dueDate) : 'не указан'}
-                            danger={overdue}
-                        />
-                        <DetailRow label="Описание" value={task.description ?? 'нет описания'} />
-                        <DetailRow label="Статус" value={STATUS_LABELS[task.status]} />
-                        <View style={styles.actions}>
-                            <AppButton
-                                title="Открыть"
-                                variant="secondary"
-                                size="sm"
+                    <Animated.View style={[styles.card, cardStyle]}>
+                        <View style={styles.header}>
+                            <StatusToggle completed={completed} onPress={onToggle} />
+                            <TouchableOpacity
+                                style={styles.titleBlock}
                                 onPress={onOpen}
-                                style={styles.action}
-                            />
-                            <AppButton
-                                title="Изменить"
-                                variant="secondary"
-                                size="sm"
-                                onPress={onEdit}
-                                style={styles.action}
-                            />
-                            <AppButton
-                                title="Удалить"
-                                variant="secondary"
-                                size="sm"
-                                onPress={onRemove}
-                                style={styles.action}
-                            />
+                                activeOpacity={0.7}
+                            >
+                                <Text
+                                    style={[
+                                        styles.title,
+                                        {
+                                            color: colors.text,
+                                            textDecorationLine: completed ? 'line-through' : 'none',
+                                        },
+                                    ]}
+                                >
+                                    {task.title}
+                                </Text>
+                                <Text
+                                    style={[
+                                        styles.meta,
+                                        { color: overdue ? colors.danger : colors.textSecondary },
+                                    ]}
+                                >
+                                    Приоритет: {PRIORITY_LABELS[task.priority]}
+                                    {overdue ? ' · просрочено' : ''}
+                                </Text>
+                            </TouchableOpacity>
                         </View>
-                    </View>
-                </Collapsible>
-            </Animated.View>
+
+                        <TouchableOpacity
+                            style={styles.moreButton}
+                            onPress={() => setExpanded((value) => !value)}
+                            activeOpacity={0.7}
+                        >
+                            <Text style={{ color: colors.accent, fontWeight: '600' }}>
+                                {expanded ? 'Скрыть' : 'Подробнее'}
+                            </Text>
+                            <AnimatedChevron expanded={expanded} />
+                        </TouchableOpacity>
+
+                        <Collapsible expanded={expanded}>
+                            <View style={styles.details}>
+                                <DetailRow label="Предмет" value={task.subject} />
+                                <DetailRow
+                                    label="Срок"
+                                    value={task.dueDate ? formatDateForDisplay(task.dueDate) : 'не указан'}
+                                    danger={overdue}
+                                />
+                                <DetailRow label="Описание" value={task.description ?? 'нет описания'} />
+                                <DetailRow label="Статус" value={STATUS_LABELS[task.status]} />
+                                <View style={styles.actions}>
+                                    <AppButton
+                                        title="Открыть"
+                                        variant="secondary"
+                                        size="sm"
+                                        onPress={onOpen}
+                                        style={styles.action}
+                                    />
+                                    <AppButton
+                                        title="Изменить"
+                                        variant="secondary"
+                                        size="sm"
+                                        onPress={onEdit}
+                                        style={styles.action}
+                                    />
+                                    <AppButton
+                                        title="Удалить"
+                                        variant="secondary"
+                                        size="sm"
+                                        onPress={onRemove}
+                                        style={styles.action}
+                                    />
+                                </View>
+                            </View>
+                        </Collapsible>
+                    </Animated.View>
+                </Animated.View>
+            </GestureDetector>
         </Animated.View>
     );
 }
 
 const styles = StyleSheet.create({
     wrapper: { marginBottom: 12 },
+    swipeLayer: { borderRadius: radius.md },
     card: { borderRadius: radius.md, padding: spacing.md, elevation: 2 },
     header: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
     titleBlock: { flex: 1 },

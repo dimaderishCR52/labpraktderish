@@ -10,7 +10,9 @@ import AppInput from '../src/components/ui/AppInput';
 import EmptyState from '../src/components/ui/EmptyState';
 import Screen from '../src/components/ui/Screen';
 import SegmentedControl from '../src/components/ui/SegmentedControl';
+import UndoSnackbar from '../src/components/ui/UndoSnackbar';
 import { useNewTaskId } from '../src/hooks/useNewTaskId';
+import { useUndoRemove } from '../src/hooks/useUndoRemove';
 import { useTasks } from '../src/hooks/useTasks';
 import { useTheme } from '../src/hooks/useTheme';
 import { spacing } from '../src/theme/spacing';
@@ -24,7 +26,8 @@ import {
 } from '../src/utils/task';
 
 export default function HomeScreen() {
-    const { tasks, toggleTaskStatus, removeTask } = useTasks();
+    const { tasks, toggleTaskStatus } = useTasks();
+    const { removedTask, removeWithUndo, undo } = useUndoRemove();
     const { colors } = useTheme();
     const newTaskId = useNewTaskId(tasks);
     const [filter, setFilter] = useState<TaskFilter>('all');
@@ -41,7 +44,7 @@ export default function HomeScreen() {
     const confirmRemove = (task: Task) => {
         Alert.alert('Удалить задачу?', `«${task.title}»`, [
             { text: 'Отмена', style: 'cancel' },
-            { text: 'Удалить', style: 'destructive', onPress: () => removeTask(task.id) },
+            { text: 'Удалить', style: 'destructive', onPress: () => removeWithUndo(task) },
         ]);
     };
 
@@ -115,6 +118,11 @@ export default function HomeScreen() {
                 contentContainerStyle={styles.content}
                 keyboardShouldPersistTaps="handled"
                 showsVerticalScrollIndicator={false}
+            />
+            <UndoSnackbar
+                message={removedTask ? `Задача «${removedTask.title}» удалена` : null}
+                actionLabel="Отменить"
+                onAction={undo}
             />
         </Screen>
     );

@@ -1,6 +1,7 @@
 import React from 'react';
 import { Stack } from 'expo-router';
 import { ActivityIndicator, View } from 'react-native';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { ThemeProvider } from '../src/context/ThemeContext';
 import { TasksProvider } from '../src/context/TasksContext';
 import { useTheme } from '../src/hooks/useTheme';
@@ -44,10 +45,12 @@ function RootNavigator() {
 
 export default function RootLayout() {
     return (
-        <ThemeProvider>
-            <TasksProvider>
-                <RootNavigator />
-            </TasksProvider>
-        </ThemeProvider>
+        <GestureHandlerRootView style={{ flex: 1 }}>
+            <ThemeProvider>
+                <TasksProvider>
+                    <RootNavigator />
+                </TasksProvider>
+            </ThemeProvider>
+        </GestureHandlerRootView>
     );
 }
