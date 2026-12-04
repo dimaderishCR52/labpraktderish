@@ -1,12 +1,21 @@
 import { useEffect, useRef, useState } from 'react';
 import { Task } from '../types/task';
 
-export function useNewTaskId(tasks: Task[]): string | null {
-    const knownIds = useRef<Set<string>>(new Set(tasks.map((task) => task.id)));
+export function useNewTaskId(tasks: Task[] | undefined): string | null {
+    const knownIds = useRef<Set<string> | null>(null);
     const [newId, setNewId] = useState<string | null>(null);
 
     useEffect(() => {
-        const fresh = tasks.find((task) => !knownIds.current.has(task.id));
+        if (!tasks) return;
+
+        // Первая загрузка списка: только запоминаем, ничего не подсвечиваем.
+        if (knownIds.current === null) {
+            knownIds.current = new Set(tasks.map((task) => task.id));
+            return;
+        }
+
+        const known = knownIds.current;
+        const fresh = tasks.find((task) => !known.has(task.id));
         knownIds.current = new Set(tasks.map((task) => task.id));
         if (!fresh) return;
 

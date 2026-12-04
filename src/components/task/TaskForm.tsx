@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { Alert, StyleSheet, Text, View } from 'react-native';
+import { getErrorMessage, isUnauthorizedError } from '../../api/client';
 import { CreateTaskInput, Task, TaskPriority } from '../../types/task';
 import { useTheme } from '../../hooks/useTheme';
 import { useTaskDraft } from '../../hooks/useTaskDraft';
@@ -21,10 +22,20 @@ interface FormErrors {
     dueDate?: string;
 }
 
+// Ограничения Campus API (длина после trim()).
+const TITLE_MAX = 120;
+const SUBJECT_MAX = 80;
+
 function validate(title: string, subject: string, dueDate: string): FormErrors {
     const errors: FormErrors = {};
     if (!title.trim()) errors.title = 'Введите название задачи.';
+    else if (title.trim().length > TITLE_MAX) errors.title = `Не более ${TITLE_MAX} символов.`;
+
     if (!subject.trim()) errors.subject = 'Введите название предмета.';
+    else if (subject.trim().length > SUBJECT_MAX) {
+        errors.subject = `Не более ${SUBJECT_MAX} символов.`;
+    }
+
     if (dueDate.trim() && !parseDisplayDate(dueDate)) {
         errors.dueDate = 'Введите существующую дату в формате ДД.ММ.ГГГГ.';
     }
@@ -41,23 +52,24 @@ export default function TaskForm({ initialTask, onSave }: TaskFormProps) {
     const [dueDate, setDueDate] = useState(
         initialTask?.dueDate ? formatDateForDisplay(initialTask.dueDate) : '',
     );
-    const [description, setDescription] = useState(initialTask?.description ?? '');
     const [errors, setErrors] = useState<FormErrors>({});
     const [saving, setSaving] = useState(false);
 
+    // Сервер не хранит описание, поэтому в черновике оно всегда пустое.
     const { removeDraft } = useTaskDraft(
         !isEdit,
-        { title, subject, priority, dueDate, description },
+        { title, subject, priority, dueDate, description: '' },
         (draft) => {
             setTitle(draft.title);
             setSubject(draft.subject);
             setPriority(draft.priority);
             setDueDate(draft.dueDate);
-            setDescription(draft.description);
         },
     );
 
     const handleSave = async () => {
+        if (saving) return;
+
         const found = validate(title, subject, dueDate);
         setErrors(found);
         if (Object.keys(found).length > 0) return;
@@ -69,11 +81,11 @@ export default function TaskForm({ initialTask, onSave }: TaskFormProps) {
                 subject: subject.trim(),
                 priority,
                 dueDate: parseDisplayDate(dueDate) ?? undefined,
-                description: description.trim() || undefined,
             });
             if (!isEdit) await removeDraft();
-        } catch {
-            Alert.alert('Ошибка', 'Не удалось сохранить задачу.');
+        } catch (error) {
+            // При 401 сессия завершается централизованно, окно не нужно.
+            if (!isUnauthorizedError(error)) Alert.alert('Ошибка', getErrorMessage(error));
         } finally {
             setSaving(false);
         }
@@ -98,6 +110,7 @@ export default function TaskForm({ initialTask, onSave }: TaskFormProps) {
                     value={title}
                     onChangeText={setTitle}
                     error={errors.title}
+                    maxLength={TITLE_MAX}
                 />
                 <AppInput
                     label="Предмет"
@@ -105,6 +118,7 @@ export default function TaskForm({ initialTask, onSave }: TaskFormProps) {
                     value={subject}
                     onChangeText={setSubject}
                     error={errors.subject}
+                    maxLength={SUBJECT_MAX}
                 />
                 <AppInput
                     label="Срок выполнения (необязательно)"
@@ -114,14 +128,6 @@ export default function TaskForm({ initialTask, onSave }: TaskFormProps) {
                     error={errors.dueDate}
                     autoCapitalize="none"
                     keyboardType="numbers-and-punctuation"
-                />
-                <AppInput
-                    label="Описание (необязательно)"
-                    placeholder="Что нужно сделать"
-                    value={description}
-                    onChangeText={setDescription}
-                    multiline
-                    style={styles.multiline}
                 />
 
                 <Text style={[styles.label, { color: colors.textSecondary }]}>Приоритет</Text>
@@ -137,5 +143,4 @@ const styles = StyleSheet.create({
     form: { borderRadius: radius.lg, padding: 18 },
     title: { fontSize: 23, fontWeight: '800', marginBottom: 20 },
     label: { fontSize: 14, fontWeight: '600', marginBottom: 7 },
-    multiline: { height: 96, paddingTop: 12, textAlignVertical: 'top' },
 });

@@ -1,17 +1,14 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCreateTask, useDeleteTask } from '../features/tasks/useTaskMutations';
+import { showRequestError } from '../features/tasks/showRequestError';
 import { Task } from '../types/task';
-import { useTasks } from './useTasks';
 
 const UNDO_TIMEOUT_MS = 5000;
 
-interface RemovedTask {
-    task: Task;
-    index: number;
-}
-
 export function useUndoRemove() {
-    const { tasks, removeTask, restoreTask } = useTasks();
-    const [removed, setRemoved] = useState<RemovedTask | null>(null);
+    const { mutate: deleteMutate } = useDeleteTask();
+    const { mutate: createMutate } = useCreateTask();
+    const [removedTask, setRemovedTask] = useState<Task | null>(null);
     const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
     const clearTimer = useCallback(() => {
@@ -25,24 +22,32 @@ export function useUndoRemove() {
 
     const removeWithUndo = useCallback(
         (task: Task) => {
-            const index = Math.max(
-                tasks.findIndex((item) => item.id === task.id),
-                0,
-            );
-            removeTask(task.id);
-            setRemoved({ task, index });
-            clearTimer();
-            timerRef.current = setTimeout(() => setRemoved(null), UNDO_TIMEOUT_MS);
+            deleteMutate(task.id, {
+                onSuccess: () => {
+                    setRemovedTask(task);
+                    clearTimer();
+                    timerRef.current = setTimeout(() => setRemovedTask(null), UNDO_TIMEOUT_MS);
+                },
+                onError: showRequestError,
+            });
         },
-        [tasks, removeTask, clearTimer],
+        [deleteMutate, clearTimer],
     );
 
     const undo = useCallback(() => {
-        if (!removed) return;
+        if (!removedTask) return;
         clearTimer();
-        restoreTask(removed.task, removed.index);
-        setRemoved(null);
-    }, [removed, restoreTask, clearTimer]);
+        createMutate(
+            {
+                title: removedTask.title,
+                subject: removedTask.subject,
+                priority: removedTask.priority,
+                dueDate: removedTask.dueDate,
+            },
+            { onError: showRequestError },
+        );
+        setRemovedTask(null);
+    }, [removedTask, createMutate, clearTimer]);
 
-    return { removedTask: removed?.task ?? null, removeWithUndo, undo };
+    return { removedTask, removeWithUndo, undo };
 }

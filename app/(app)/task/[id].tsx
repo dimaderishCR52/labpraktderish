@@ -1,11 +1,13 @@
 import React from 'react';
 import { Alert, StyleSheet, Text, View } from 'react-native';
 import { router } from 'expo-router';
+import TaskQueryState from '../../../src/components/task/TaskQueryState';
 import AppButton from '../../../src/components/ui/AppButton';
-import EmptyState from '../../../src/components/ui/EmptyState';
 import Screen from '../../../src/components/ui/Screen';
+import { showRequestError } from '../../../src/features/tasks/showRequestError';
+import { useDeleteTask, useUpdateTask } from '../../../src/features/tasks/useTaskMutations';
+import { useTaskQuery } from '../../../src/features/tasks/useTaskQuery';
 import { useTaskIdParam } from '../../../src/hooks/useTaskIdParam';
-import { useTasks } from '../../../src/hooks/useTasks';
 import { useTheme } from '../../../src/hooks/useTheme';
 import { radius, spacing } from '../../../src/theme/spacing';
 import {
@@ -29,19 +31,21 @@ function Info({ label, value, danger = false }: { label: string; value: string; 
 
 export default function TaskDetailsScreen() {
     const id = useTaskIdParam();
-    const { getTaskById, toggleTaskStatus, removeTask } = useTasks();
     const { colors } = useTheme();
-    const task = getTaskById(id);
+    const query = useTaskQuery(id);
+    const updateTask = useUpdateTask();
+    const deleteTask = useDeleteTask();
+    const task = query.data;
 
     if (!task) {
         return (
             <Screen>
-                <EmptyState
-                    icon="❓"
-                    title="Задача не найдена"
-                    description="Возможно, она была удалена или указан неверный идентификатор."
-                    actionLabel="Вернуться назад"
-                    onAction={() => router.back()}
+                <TaskQueryState
+                    isPending={query.isPending}
+                    error={query.error}
+                    onRetry={() => {
+                        void query.refetch();
+                    }}
                 />
             </Screen>
         );
@@ -49,6 +53,14 @@ export default function TaskDetailsScreen() {
 
     const completed = task.status === 'completed';
     const overdue = isOverdue(task);
+    const busy = updateTask.isPending || deleteTask.isPending;
+
+    const handleToggle = () => {
+        updateTask.mutate(
+            { id: task.id, input: { status: completed ? 'active' : 'completed' } },
+            { onError: showRequestError },
+        );
+    };
 
     const handleRemove = () => {
         Alert.alert('Удалить задачу?', 'Это действие нельзя отменить.', [
@@ -56,13 +68,20 @@ export default function TaskDetailsScreen() {
             {
                 text: 'Удалить',
                 style: 'destructive',
-                onPress: () => {
-                    removeTask(task.id);
-                    router.back();
-                },
+                onPress: () =>
+                    deleteTask.mutate(task.id, {
+                        onSuccess: () => router.back(),
+                        onError: showRequestError,
+                    }),
             },
         ]);
     };
+
+    const toggleTitle = updateTask.isPending
+        ? 'Сохранение…'
+        : completed
+            ? 'Вернуть в активные'
+            : 'Отметить выполненной';
 
     return (
         <Screen scroll>
@@ -82,23 +101,24 @@ export default function TaskDetailsScreen() {
                         danger={overdue}
                     />
                 ) : null}
-                {task.description ? <Info label="Описание" value={task.description} /> : null}
             </View>
 
-            <AppButton
-                title={completed ? 'Вернуть в активные' : 'Отметить выполненной'}
-                onPress={() => toggleTaskStatus(task.id)}
-                style={styles.button}
-            />
+            <AppButton title={toggleTitle} onPress={handleToggle} disabled={busy} style={styles.button} />
             <AppButton
                 title="Редактировать"
                 variant="secondary"
                 onPress={() =>
                     router.push({ pathname: '/task/edit/[id]', params: { id: task.id } })
                 }
+                disabled={busy}
                 style={styles.button}
             />
-            <AppButton title="Удалить" variant="secondary" onPress={handleRemove} />
+            <AppButton
+                title={deleteTask.isPending ? 'Удаление…' : 'Удалить'}
+                variant="secondary"
+                onPress={handleRemove}
+                disabled={busy}
+            />
         </Screen>
     );
 }

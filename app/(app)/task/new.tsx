@@ -1,16 +1,15 @@
 import React from 'react';
 import { router } from 'expo-router';
 import TaskForm from '../../../src/components/task/TaskForm';
-import { useTasks } from '../../../src/hooks/useTasks';
+import { useCreateTask } from '../../../src/features/tasks/useTaskMutations';
 import { CreateTaskInput } from '../../../src/types/task';
 
 export default function NewTaskScreen() {
-    const { createTask } = useTasks();
+    const createTask = useCreateTask();
 
-    const handleSave = (input: CreateTaskInput) => {
+    const handleSave = async (input: CreateTaskInput) => {
+        await createTask.mutateAsync(input);
         router.back();
-        // Создаём после закрытия формы, чтобы появление карточки было видно на списке.
-        setTimeout(() => createTask(input), 350);
     };
 
     return <TaskForm onSave={handleSave} />;

@@ -163,7 +163,6 @@ export default function TaskCard({
                                     value={task.dueDate ? formatDateForDisplay(task.dueDate) : 'не указан'}
                                     danger={overdue}
                                 />
-                                <DetailRow label="Описание" value={task.description ?? 'нет описания'} />
                                 <DetailRow label="Статус" value={STATUS_LABELS[task.status]} />
                                 <View style={styles.actions}>
                                     <AppButton

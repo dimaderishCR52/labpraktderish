@@ -1,6 +1,8 @@
 import React, { createContext, ReactNode, useCallback, useEffect, useMemo, useState } from 'react';
 import { AuthUser, Credentials, getCurrentUser, signIn as apiSignIn } from '../api/auth';
 import { ApiError, authorizedFetch, isUnauthorized } from '../api/http';
+import { queryClient } from '../api/queryClient';
+import { setUnauthorizedListener } from '../api/unauthorized';
 import { readToken, removeToken, saveToken } from './authStorage';
 
 export interface AuthContextValue {
@@ -76,8 +78,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         } finally {
             setUser(null);
             setAccessToken(null);
+            // Кэш серверных данных предыдущего пользователя не должен остаться.
+            queryClient.clear();
         }
     }, []);
+
+    // Любой ответ 401 из кэша запросов завершает сессию.
+    useEffect(() => {
+        setUnauthorizedListener(() => {
+            void signOut();
+        });
+        return () => setUnauthorizedListener(null);
+    }, [signOut]);
 
     const authFetch = useCallback(
         async (path: string, init?: RequestInit) => {
