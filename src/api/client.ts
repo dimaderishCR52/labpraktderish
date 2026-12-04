@@ -1,26 +1,13 @@
 import { ApiError, authorizedFetch, isUnauthorized } from './http';
 
-function defaultMessage(status: number): string {
-    if (status === 400) return 'Некорректный запрос.';
+/** Тексты для пользователя. Сообщения сервера в интерфейс не попадают. */
+function userMessage(status: number): string {
+    if (status === 400) return 'Проверьте введённые данные и попробуйте ещё раз.';
+    if (status === 401) return 'Сессия истекла. Войдите снова.';
     if (status === 403) return 'Нет доступа к этому действию.';
-    if (status === 404) return 'Не найдено.';
-    if (status >= 500) return 'Ошибка сервера. Попробуйте позже.';
-    return `Сервер вернул ошибку (${status}).`;
-}
-
-/** Сервер возвращает ошибки приложения в форме { error: string }. */
-async function readServerMessage(response: Response): Promise<string | null> {
-    try {
-        const data: unknown = await response.json();
-        if (typeof data === 'object' && data !== null) {
-            const record = data as Record<string, unknown>;
-            const message = record.error ?? record.message;
-            if (typeof message === 'string' && message) return message;
-        }
-    } catch {
-        // Тела с JSON нет (например, ответ инфраструктуры), используем текст по умолчанию.
-    }
-    return null;
+    if (status === 404) return 'Запись не найдена.';
+    if (status >= 500) return 'Сервер временно недоступен. Попробуйте позже.';
+    return 'Не удалось выполнить запрос. Попробуйте ещё раз.';
 }
 
 /** Защищённый запрос к API. Возвращает разобранный JSON или undefined (для 204). */
@@ -36,11 +23,8 @@ export async function apiRequest(
 
     const response = await authorizedFetch(path, token, { ...init, headers });
 
-    if (isUnauthorized(response)) throw new ApiError('Сессия истекла. Войдите снова.', 401);
-    if (!response.ok) {
-        const serverMessage = await readServerMessage(response);
-        throw new ApiError(serverMessage ?? defaultMessage(response.status), response.status);
-    }
+    if (isUnauthorized(response)) throw new ApiError(userMessage(401), 401);
+    if (!response.ok) throw new ApiError(userMessage(response.status), response.status);
 
     if (response.status === 204) return undefined;
     const text = await response.text();
@@ -50,12 +34,12 @@ export async function apiRequest(
         const data: unknown = JSON.parse(text);
         return data;
     } catch {
-        throw new ApiError('Сервер вернул некорректный ответ.', response.status);
+        throw new ApiError('Сервер вернул непонятный ответ. Попробуйте позже.', response.status);
     }
 }
 
 export function requireToken(token: string | null): string {
-    if (!token) throw new ApiError('Нет активной сессии.', 401);
+    if (!token) throw new ApiError(userMessage(401), 401);
     return token;
 }
 

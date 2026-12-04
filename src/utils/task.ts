@@ -31,8 +31,9 @@ export const FILTER_OPTIONS: { value: TaskFilter; label: string }[] = [
 ];
 
 export const SORT_OPTIONS: { value: TaskSort; label: string }[] = [
-    { value: 'newest', label: 'Сначала новые' },
-    { value: 'priority', label: 'По приоритету' },
+    { value: 'newest', label: 'Новые' },
+    { value: 'priority', label: 'Приоритет' },
+    { value: 'deadline', label: 'Срок' },
 ];
 
 const PRIORITY_WEIGHT: Record<TaskPriority, number> = {
@@ -58,6 +59,20 @@ export function countTasks(tasks: Task[]): TaskCounts {
 
 export function sortByPriority(tasks: Task[]): Task[] {
     return [...tasks].sort((a, b) => PRIORITY_WEIGHT[a.priority] - PRIORITY_WEIGHT[b.priority]);
+}
+/** Сначала активные со сроком (по возрастанию даты), затем без срока, затем выполненные. */
+export function sortByDeadline(tasks: Task[]): Task[] {
+    const rank = (task: Task): number => {
+        if (task.status === 'completed') return 2;
+        return task.dueDate ? 0 : 1;
+    };
+
+    return [...tasks].sort((a, b) => {
+        const byRank = rank(a) - rank(b);
+        if (byRank !== 0) return byRank;
+        if (a.dueDate && b.dueDate) return a.dueDate.localeCompare(b.dueDate);
+        return 0;
+    });
 }
 
 export function filterByStatus(tasks: Task[], filter: TaskFilter): Task[] {

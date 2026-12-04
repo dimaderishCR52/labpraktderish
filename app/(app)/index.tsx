@@ -29,8 +29,13 @@ import { useUndoRemove } from '../../src/hooks/useUndoRemove';
 import { useTheme } from '../../src/hooks/useTheme';
 import { radius, spacing } from '../../src/theme/spacing';
 import { Task, TaskFilter, TaskSort } from '../../src/types/task';
-import { FILTER_OPTIONS, filterTasks, SORT_OPTIONS, sortByPriority } from '../../src/utils/task';
-
+import {
+    FILTER_OPTIONS,
+    filterTasks,
+    SORT_OPTIONS,
+    sortByDeadline,
+    sortByPriority,
+} from '../../src/utils/task';
 const NO_TASKS: Task[] = [];
 
 export default function HomeScreen() {
@@ -49,7 +54,9 @@ export default function HomeScreen() {
 
     const visibleTasks = useMemo(() => {
         const result = filterTasks(listQuery.data ?? NO_TASKS, query);
-        return sort === 'priority' ? sortByPriority(result) : result;
+        if (sort === 'priority') return sortByPriority(result);
+        if (sort === 'deadline') return sortByDeadline(result);
+        return result;
     }, [listQuery.data, sort, query]);
 
     const isSearching = query.trim().length > 0;
